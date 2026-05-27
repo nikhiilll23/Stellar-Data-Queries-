@@ -1,0 +1,84 @@
+-- Stellar Data Extract 
+
+
+--Customers
+select  distinct
+        period, current_date as Extract_Date, customer_type, source,
+        legacy_gsfa_customer_id, gsfa_customer_id, customer_name, sales_team, sales_territory, sales_channel,
+        created_date, created_by, last_updated_date, last_updated_by, last_contact_date, 
+        sic, industry_code, customer_web_site, customer_tpr, opportunity_tpr, primary_competitor, main_competitor, 
+        main_address_line1, main_address_line2, address_city, address_country, postal_code, main_phone,
+        lead_originator_name, lead_originator_email, lead_source, lead_source_text, lead_source_type, reason_for_lead, reason_qualified_out, suspect_comments,
+        lead_priority_level, physical_channel, counter_lead_id
+from    PROD_T5_PRESENTATION.GSI_SS.VW_DIM_CUSTOMER
+where   period = '2026-05-01' 
+order by created_date desc;
+
+
+--Accounts
+select  distinct
+        T1.period, current_date as Extract_Date, T1.source,
+        T1.customer_gsfa_id, T1.account_number, T1.account_name, T1.account_open_date, T1.sales_territory, T1.sales_team, T1.account_status, T1.account_import_export_flag, 
+--        T2.cpa_id
+from        prod_t5_presentation.gsi_ss.vw_dim_account          as T1
+--left join   prod_t5_presentation.gsi_ss.vw_aag_account_calc     as T2   on T1.ACCOUNT_NUMBER = T2.ACCOUNT_NUMBER and T1.PERIOD = T2.PERIOD
+where       T1.period = '2026-05-01';
+
+
+--Opportunity
+select  distinct
+        T1.period, current_date as Extract_Date, T1.source,
+        T2.customer_name, T1.gsfa_customer_id,
+        T1.comet_opportunity_id, T1.opportunity_name, T1.OPPORTUNITY_TYPE, T1.OPPORTUNITY_OCR, T1.OPPORTUNITY_TPR, T1.opportunity_status, T1.pipeline_stage, T1.FIRST_SHIPMENT_COMMENCED,
+        date_1uncover_entered, date_2identify_entered, date_3explain_entered, date_4purpose_entered,
+        date_5signature_entered, date_6implement_entered , date_7won_entered ,date_8lost_entered, date_9lost_entered,
+        T1.created_date, T1.created_by, T1.OPPORTUNITY_SALES_TEAM,
+        T1.lead_originator_name, T1.lead_originator_email, T1.lead_source, T1.lead_source_type, T1.lead_priority_level, T1.reason_for_lead, T1.reason_qualified_out,
+        T2.legacy_gsfa_customer_id, T1.legacy_opportunity_id
+from        PROD_T5_PRESENTATION.GSI_SS.VW_DIM_OPPORTUNITY  as T1
+left join   prod_t5_presentation.gsi_ss.vw_dim_customer     as T2   on T1.GSFA_CUSTOMER_ID = T2.GSFA_CUSTOMER_ID and T1.PERIOD = T2.period
+where       T1.period = '2026-05-01'
+order by    T1.created_date desc
+
+
+--Activity
+select  distinct
+        T1.period, current_date as Extract_Date, T1.source,
+        T2.customer_name, T1.gsfa_customer_id,
+        T1.counter_activity_id, T1.created_date, T1.created_by, T1.assigned_to, CAST(T1.ACTUAL_COMPLETION_DATE AS TIMESTAMP),
+        cast(planned_start_date as date) as "ACTIVITY PLANNED START DATE",cast(planned_end_date as date) as "ACTIVITY PLANNED END DATE",
+        T1.activity_status, T1.activity_type, T1.activity_purpose, T1.activity_outcome, replace(T1.activity_comments,',',' ') as activity_comments,
+        T1.opportunity_id, T3.opportunity_name, T1.contact_id,
+        T1.COMET_ACTIVITY_ID
+from        prod_t5_presentation.gsi_ss.vw_dim_activity     as T1
+left join   prod_t5_presentation.gsi_ss.vw_dim_customer     as T2   on T1.GSFA_CUSTOMER_ID = T2.GSFA_CUSTOMER_ID       and T1.PERIOD = T2.PERIOD
+left join   prod_t5_presentation.gsi_ss.vw_dim_opportunity  as T3   on T1.opportunity_id   = T3.comet_opportunity_id   and T1.PERIOD = T3.PERIOD
+where       T1.period = '2026-05-01'
+
+
+
+--CCM Customer
+select  gsfa_customer_id as "GSFA CUSTOMER ID", main_address_line1 as "ADDRESS", main_address_line2 as "ADDRESS LINE 2", address_city as "ADDRESS CITY", postal_code as "ADDRESS ZIP CODE",
+        address_country as "ADDRESS COUNTRY", customer_name as "CUSTOMER NAME", last_updated_date as "LAST UPDATED DATE", created_date as "CREATED DATE",
+        sales_stage as "CUSTOMER SALES STAGE", revenue_band as "REVENUE BAND", sales_channel as "SALES CHANNEL", sales_territory as "SALES TERRITORY CODE", main_competitor as "COMPETITOR", 
+        customer_tpr as "TOTAL POTENTIAL REVENUE", 
+        suspect_accepted_at as "SUSPECT ACCEPTED AT", suspect_accepted_by as "SUSPECT ACCEPTED BY", prospect_accepted_at as "PROSPECT ACCEPTED AT", prospect_accepted_by as "PROSPECT ACCPTED BY", 
+        last_contact_date as "LAST CONTACT DATE", last_updated_by as "Last Updated by", sales_team
+from    PROD_T5_PRESENTATION.GSI_SS.VW_DIM_CUSTOMER as T1 
+where   period = '2026-05-01';
+
+
+--CCM Opportunity
+select      T1.gsfa_customer_id, T2.customer_name, T1.opportunity_ocr, 
+            T1.pipeline_2_entered, T1.pipeline_3_entered, T1.pipeline_4_entered, T1.pipeline_5_entered, T1.pipeline_6_entered, T1.pipeline_7_entered, T1.pipeline_8_entered, T1.pipeline_9_entered,
+            T1.created_by, T1.created_date, T1.comet_opportunity_id, T1.opportunity_name, T1.pipeline_stage_comet, T1.opportunity_type, T1.pipeline_last_updated_by, T1.pipeline_last_updated_date, T1.opportunity_tpr, 
+            T1.last_pipeline_stage_comet, T1.reason_qualified_out, T1.sales_territory, T1.primary_competitor, T1.opportunity_sales_team 
+from        prod_t5_presentation.gsi_ss.vw_dim_opportunity  as T1
+left join   prod_t5_presentation.gsi_ss.vw_dim_customer     as T2   on T1.GSFA_CUSTOMER_ID = T2.GSFA_CUSTOMER_ID and T1.PERIOD = T2.PERIOD
+where       T1.period = '2026-05-01';
+
+
+--CCM Accounts
+select      distinct account_number, customer_gsfa_id
+from        prod_t5_presentation.gsi_ss.vw_dim_account
+where       period = '2026-05-01';
